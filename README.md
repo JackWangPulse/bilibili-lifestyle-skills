@@ -1,29 +1,14 @@
-# video-render-pdf skills
+# bilibili-lifestyle-pdf
 
-这个仓库托管两个 Codex skill，用于将视频讲座转换为结构化的中文 LaTeX 讲义和最终 PDF。
+`bilibili-lifestyle-pdf` 是一个 Codex skill，用于把 Bilibili 生活方式类视频整理成可阅读的中文 PDF。它面向旅行、美食、购物、vlog、产品/服务体验、社会观察等内容，强调路线、地点、人物、价格、体验、场景截图和实用结论，而不是课程笔记式整理。
 
-| Skill | 平台 | 说明 |
-|-------|------|------|
-| `youtube-render-pdf` | YouTube | 原始版本，利用 YouTube CC 字幕和章节结构 |
-| `bilibili-render-pdf` | Bilibili (B站) | 适配 B 站的字幕缺失、登录高清、分P视频等特点 |
+## 目标
 
-两个 skill 共享相同的写作规则、配图策略和 LaTeX 模板，但在素材获取阶段有平台特定的差异。
-
-### Bilibili 版的核心差异
-
-- **字幕三级回退**：CC 字幕 → Whisper 语音转写 → 纯视觉模式（B 站大量视频无 CC 字幕）
-- **登录获取高清**：1080P+ 需要 cookies（`yt-dlp --cookies-from-browser chrome`）
-- **分P视频处理**：自动检测多 P，询问用户处理范围
-- **平台话术过滤**：额外排除"一键三连"、"关注投币"等非教学内容
-- **额外依赖**：`whisper`（openai-whisper）用于语音转写
-
-### 共同特点
-
-- 以视频真实教学内容为主，而不是只依赖字幕转写
-- 优先使用原始视频封面作为首页封面图
-- 按教学价值提取关键画面、图表、公式和代码片段
-- 生成带 `\section{}` / `\subsection{}` 结构的完整 `.tex`
-- 最终必须落到可交付的 PDF
+- 从 Bilibili 视频链接中获取标题、作者、封面、字幕、音视频和关键画面。
+- 根据视频类型选择合适的 PDF 结构，例如旅行路线、美食体验、购物记录、vlog 时间线、社会纪实观察或产品评测。
+- 生成自然中文风格的 PDF，保留关键场景、截图、时间戳、实用信息和结论。
+- 优先复用已有缓存和中间产物，支持中断后继续生成，避免重复下载和重复转写。
+- 不依赖 LaTeX，优先使用 ReportLab、HTML-to-PDF、Playwright print-to-PDF 等直接 PDF 渲染方式。
 
 ## 仓库结构
 
@@ -32,77 +17,54 @@
 ├── LICENSE
 ├── README.md
 └── skills/
-    ├── youtube-render-pdf/
-    │   ├── SKILL.md
-    │   ├── agents/
-    │   │   └── openai.yaml
-    │   └── assets/
-    │       └── notes-template.tex
-    └── bilibili-render-pdf/
+    └──bilibili-lifestyle-pdf/
         ├── SKILL.md
-        ├── agents/
-        │   └── openai.yaml
-        └── assets/
-            └── notes-template.tex
+        └── agents/
+            └── openai.yaml
 ```
 
-## 包含内容
+- `SKILL.md`：skill 的主说明文件，定义触发条件、工作流程、输出要求、缓存策略、视频分类、写作风格、PDF 结构和质量检查标准。
+- `agents/openai.yaml`：OpenAI/Codex 侧的展示名称、简短描述和默认提示词配置。
 
-- `skills/youtube-render-pdf/SKILL.md`
-  YouTube 版 skill 的主说明文件，定义适用场景、工作流、写作规则、配图规则和最终交付要求。
-- `skills/bilibili-render-pdf/SKILL.md`
-  Bilibili 版 skill 的主说明文件，在 YouTube 版基础上增加了字幕回退、分P处理等平台适配。
-- `skills/*/assets/notes-template.tex`
-  共享的默认 LaTeX 模板，包含首页封面位、盒子样式、代码块样式和正文占位结构。
-- `skills/*/agents/openai.yaml`
-  给 agent UI 使用的显示名称、简介和默认提示。
+## Codex 使用方式
 
-## 使用方式
-
-如果你想在本地 Codex 环境中使用这些 skill，可以把对应目录放到你的技能目录中：
+把该目录放在 Codex skills 目录下：
 
 ```bash
 mkdir -p ~/.codex/skills
-
-# YouTube 版
-cp -R skills/youtube-render-pdf ~/.codex/skills/
-
-# Bilibili 版
-cp -R skills/bilibili-render-pdf ~/.codex/skills/
+cp -R skills/bilibili-lifestyle-skills ~/.codex/skills/
 ```
 
-然后在 Codex 中使用对应 skill 处理视频链接，请求生成讲义 `.tex` 和最终 PDF。
+当用户向 Codex 提供 Bilibili 视频链接，并要求把视频内容整理成 PDF 时，Codex 会根据 `SKILL.md` 的描述加载并使用该 skill。
 
-## 外部依赖
+示例请求：
 
-| 工具 | 两个 skill 都需要 | 仅 Bilibili 版需要 |
-|------|:-:|:-:|
-| `yt-dlp` | ✓ | |
-| `ffmpeg` | ✓ | |
-| `xelatex` (TeX Live + CTeX) | ✓ | |
-| `magick` (ImageMagick) | ✓ | |
-| `whisper` (openai-whisper) | | ✓ |
-
-此外，运行 skill 的 coding agent 必须具备一定的读图能力，否则很难选择关键帧，很难做到图文align（即至少是一个还不错的 vlm model，ps. MiniMax 2.7 只是一个纯文本模型）。
-
-## 适用场景
-
-- 技术课程笔记整理
-- YouTube / Bilibili 教学视频转 LaTeX 讲义
-- 需要封面图、关键帧和总结章节的高质量课程文档生成
-
-## subagents 的触发
-
-- codex 中对于 `spwan_agent` 的触发，规定的比较死，"Only use spawn_agent if and only if the user explicitly asks for sub-agents, delegation, or parallel agent work."，即需要我们在 query 中显式地要求，才可以触发 subagents
-
-```
-$youtube-render-pdf   https://www.youtube.com/watch?v=vXb2QYOUzl4 请 spwan 多 sub agents 执行，隔离上下文，避免 master agent 的“上下文焦虑”， 形成一个完整全面的 pdf：
-  - 1 个 outline agent：先定全局目录、术语、符号表、章节边界等
-  - 5 个 writer agents：各自直接写成完整章节草稿，落盘成 section_*.tex
-  - 1 个 figure agent：单独负责抽帧、筛图、crop、脚本生成新的示意图】、图注和时间脚注等；
-  - 1 个 consistency agent：检查重复定义、前后术语不一致、章节衔接断裂
+```text
+帮我把这个 B 站旅行 vlog 做成一份中文 PDF：https://www.bilibili.com/video/BV...
 ```
 
+```text
+这个探店视频整理成 PDF，要有菜单、价格、截图和最后推荐：https://www.bilibili.com/video/BV...
+```
+
+```text
+把这个社会观察类视频生成一份可读的中文纪实 PDF：https://www.bilibili.com/video/BV...
+```
+
+运行时通常会按以下思路执行：
+
+1. 识别 BV 号并建立独立工作目录。
+2. 检查是否已有缓存、字幕、封面、音视频、截图和 PDF。
+3. 优先使用 `yt-dlp` 获取元数据、字幕、封面和可用视频流。
+4. 无字幕时再考虑 Whisper 或 faster-whisper 转写。
+5. 按视频类型选择 PDF 结构并挑选关键截图。
+6. 生成最终 PDF，并保留必要的支持文件和运行清单。
+
+## 使用场景
+
+适合使用：
+
+- 旅行视频 美食/购物视频 Vlog 社会纪实 产品/服务体验 混合类型视频
 
 ## License
 
